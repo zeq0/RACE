@@ -17,6 +17,21 @@ canvas{display:block}
 button{pointer-events:auto;font:inherit;background:#ffe9c2;color:#2b1a12;border:0;border-radius:6px;padding:12px 24px;font-size:20px;text-shadow:none;margin-top:14px}
 .t{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:62px;height:62px;margin:0;padding:0;opacity:.75;display:none}
 @media(pointer:coarse){.t{display:block}}
+/* Arcade-racing visual polish */
+:root{--gold:#ffd36a;--glass:rgba(23,25,39,.78)}
+body{background:radial-gradient(ellipse at 50% 0%,#526c87 0%,#18202d 75%);color:#fff}
+.h{text-shadow:0 2px 3px #101522,0 0 12px #101522}
+#pos{font-size:clamp(34px,5vw,54px);font-style:italic;color:#fff4c6;-webkit-text-stroke:1px #4a2819}
+#info{font-size:clamp(13px,1.7vw,18px);line-height:1.45;background:var(--glass);border:1px solid #ffffff30;border-radius:12px;padding:9px 12px;backdrop-filter:blur(8px)}
+#spd{font-size:clamp(24px,3vw,36px);color:#ffe18a;-webkit-text-stroke:1px #54351d}
+#map{border:3px solid #fff4c6;box-shadow:0 5px 24px #0008,inset 0 0 0 2px #3b271c}
+#msg{z-index:20;background:linear-gradient(135deg,rgba(13,22,35,.9),rgba(66,38,26,.82));backdrop-filter:blur(12px);text-shadow:0 3px 0 #24150f,0 0 22px #000;border:1px solid #ffffff38;box-sizing:border-box}
+#msg>div:first-child{font-size:clamp(38px,7vw,72px);letter-spacing:1px;color:#ffe28a;-webkit-text-stroke:1px #5c2c16;text-shadow:0 5px 0 #6b3219,0 10px 24px #000}
+button{border:1px solid #fff8;border-radius:14px;background:linear-gradient(180deg,#ffe99c,#ffad32 55%,#e56b22);box-shadow:0 5px 0 #8b3c1c,0 9px 18px #0008;color:#42200f;font-weight:bold;transition:transform .12s,filter .12s}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #8b3c1c;filter:brightness(1.1)}
+.t{border-radius:18px;background:linear-gradient(145deg,#fff0bdcc,#e99a35dd);border:1px solid #fff9;box-shadow:0 4px 14px #0008;backdrop-filter:blur(5px)}
+#qualityToggle{position:fixed;z-index:30;top:12px;left:170px;margin:0;padding:8px 12px;font-size:12px;border-radius:10px;opacity:.9}
+@media(max-width:600px){#pos{left:9px;top:8px}#info{left:9px;top:55px;max-width:48vw;font-size:11px}#spd{top:165px;right:8px}#map{width:104px;height:104px;right:7px;top:7px}#qualityToggle{top:auto;bottom:88px;left:8px;font-size:10px;padding:7px 9px}#msg{font-size:clamp(25px,8vw,42px)}}
 </style></head><body>
 <div class="h" id="pos"></div><div class="h" id="info"></div><div class="h" id="spd"></div>
 <canvas id="map" width="140" height="140"></canvas>
@@ -26,7 +41,13 @@ button{pointer-events:auto;font:inherit;background:#ffe9c2;color:#2b1a12;border:
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=i=>document.getElementById(i),V=(x,y,z)=>new THREE.Vector3(x,y,z),R=Math.random,LAPS=3,N=600,SIZE=3200;
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+let graphicsMode='auto';
+function applyGraphics(){const memory=navigator.deviceMemory||4;const cap=graphicsMode==='high'?2:graphicsMode==='performance'?1:memory<=4?1.15:1.5;renderer.setPixelRatio(Math.min(devicePixelRatio||1,cap));resizeIfReady()}
+function resizeIfReady(){if(typeof cam!=='undefined'&&cam){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}}
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,(navigator.deviceMemory||4)<=4?1.15:1.5));document.body.appendChild(renderer.domElement);
+const qualityToggle=document.createElement('button');qualityToggle.id='qualityToggle';qualityToggle.textContent='⚙ الرسوم: تلقائي';document.body.appendChild(qualityToggle);
+qualityToggle.addEventListener('click',()=>{graphicsMode=graphicsMode==='auto'?'high':graphicsMode==='high'?'performance':'auto';qualityToggle.textContent='⚙ الرسوم: '+(graphicsMode==='auto'?'تلقائي':graphicsMode==='high'?'عالية':'أداء');renderer.setPixelRatio(Math.min(devicePixelRatio||1,graphicsMode==='high'?2:graphicsMode==='performance'?1:(navigator.deviceMemory||4)<=4?1.15:1.5));renderer.setSize(innerWidth,innerHeight)});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fc6dd);scene.fog=new THREE.Fog(0x8fc6dd,250,1100);
 const cam=new THREE.PerspectiveCamera(68,1,.5,2500);
 function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
