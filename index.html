@@ -104,7 +104,7 @@ const CAR_TURN=39.5*Math.PI/180; // النموذج مائل داخل ملفه
 const CAR_LENGTH=5.8;
 let carModel=null;
 function exactBox(o){o.updateMatrixWorld(true);const b=new THREE.Box3(),p=V(0,0,0);o.traverse(n=>{if(!n.isMesh)return;const a=n.geometry.attributes.position;for(let i=0;i<a.count;i++)b.expandByPoint(p.fromBufferAttribute(a,i).applyMatrix4(n.matrixWorld))});return b}
-function useCar(g){if(!carModel)return;for(const o of g.userData.base)o.visible=false;g.add(carModel.clone(true))}
+function useCar(g){if(!carModel)return;for(const o of g.userData.base)o.visible=false;const car=carModel.clone(true);g.add(car);g.userData.cw=['wheel_FL','wheel_FR','wheel_RL','wheel_RR'].map(n=>car.getObjectByName(n))}
 if(THREE.GLTFLoader)new THREE.GLTFLoader().load('car.glb',file=>{const m=file.scene;m.rotation.y=CAR_TURN;
 let b=exactBox(m);const size=b.getSize(V(0,0,0));m.scale.multiplyScalar(CAR_LENGTH/Math.max(size.x,size.z));
 b=exactBox(m);const c=b.getCenter(V(0,0,0));m.position.set(-c.x,-b.min.y,-c.z);
@@ -176,6 +176,7 @@ const e=2,n=V(H(c.x-e,c.z)-H(c.x+e,c.z),2*e,H(c.x,c.z-e)-H(c.x,c.z+e)).normalize
 const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),n).multiply(new THREE.Quaternion().setFromAxisAngle(V(0,1,0),c.h));
 if(c.trick>0){c.trick=Math.max(0,c.trick-dt);c.m.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(V(0,1,0),Math.PI*2*(1-c.trick)))}else c.m.quaternion.slerp(q,dt<.001?1:Math.min(1,10*dt));c.m.position.set(c.x,c.y,c.z);
 {const hd=c.m.userData.head;hd.rotation.z+=(-steer*.3-hd.rotation.z)*Math.min(1,8*dt);hd.rotation.y=steer*.35}
+(c.m.userData.cw||[]).forEach((w,i)=>{if(!w)return;w.rotation.order='YXZ';w.rotation.x+=c.v*dt;w.rotation.y=i<2?steer*.4:0});
 c.m.userData.w.forEach((w,i)=>{w.rotation.order='YXZ';w.rotation.x+=c.v*dt;w.rotation.y=i<2?steer*.4:0})}
 function bump(){for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j];if(Math.abs(a.y-b.y)>4||a.fly>0||b.fly>0||a.safe>0||b.safe>0||a.off||b.off||a.eaten>0||b.eaten>0)continue;
 for(const s of[-2.1,2.1])for(const u of[-2.1,2.1]){const dx=b.x+Math.sin(b.h)*u-a.x-Math.sin(a.h)*s,dz=b.z+Math.cos(b.h)*u-a.z-Math.cos(a.h)*s,d=Math.hypot(dx,dz);if(d>=5.2||d<.01)continue;
