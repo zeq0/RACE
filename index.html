@@ -84,17 +84,17 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 #873b1a}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 const $=i=>document.getElementById(i),V=(x,y,z)=>new THREE.Vector3(x,y,z),R=Math.random,LAPS=3,N=600,SIZE=3200;
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.physicallyCorrectLights=false;
 let graphicsMode='auto';
 function applyGraphics(){const memory=navigator.deviceMemory||4;const cap=graphicsMode==='high'?2:graphicsMode==='performance'?1:memory<=4?1.15:1.5;renderer.setPixelRatio(Math.min(devicePixelRatio||1,cap));resizeIfReady()}
 function resizeIfReady(){if(typeof cam!=='undefined'&&cam){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}}
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,(navigator.deviceMemory||4)<=4?1.15:1.5));document.body.appendChild(renderer.domElement);
 const qualityToggle=document.createElement('button');qualityToggle.id='qualityToggle';qualityToggle.textContent='⚙ الرسوم: تلقائي';document.body.appendChild(qualityToggle);
 qualityToggle.addEventListener('click',()=>{graphicsMode=graphicsMode==='auto'?'high':graphicsMode==='high'?'performance':'auto';qualityToggle.textContent='⚙ الرسوم: '+(graphicsMode==='auto'?'تلقائي':graphicsMode==='high'?'عالية':'أداء');renderer.setPixelRatio(Math.min(devicePixelRatio||1,graphicsMode==='high'?2:graphicsMode==='performance'?1:(navigator.deviceMemory||4)<=4?1.15:1.5));renderer.setSize(innerWidth,innerHeight)});
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fc6dd);scene.fog=new THREE.Fog(0x8fc6dd,250,1100);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb6d8e8);scene.fog=new THREE.FogExp2(0xb6d8e8,.00072);
 const cam=new THREE.PerspectiveCamera(68,1,.5,2500);
 function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
-scene.add(new THREE.HemisphereLight(0xfff2d8,0x7a4a30,.75));const sun=new THREE.DirectionalLight(0xffe0b0,.9);sun.position.set(1,1,.5);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xfff4df,0x65402b,1.15));const sun=new THREE.DirectionalLight(0xffd49a,1.65);sun.position.set(1,1,.5);sun.castShadow=true;scene.add(sun);
 const SEED=417;let rs=7;const S=()=>(rs=(rs*16807)%2147483647)/2147483647;
 const hash=(x,z)=>{let n=Math.imul(x,374761393)+Math.imul(z,668265263)+Math.imul(SEED|0,1442695041);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296};
 function noise(x,z){const i=Math.floor(x),j=Math.floor(z),a=x-i,b=z-j,u=a*a*(3-2*a),v=b*b*(3-2*b),p=hash(i,j),q=hash(i+1,j),r=hash(i,j+1),s=hash(i+1,j+1);return p+(q-p)*u+(r-p)*v+(p-q-r+s)*u*v}
@@ -115,12 +115,12 @@ const nc=document.createElement('canvas');nc.width=nc.height=TS;const nx2=nc.get
 for(let y=0;y<TS;y++)for(let x=0;x<TS;x++){const n=V((at(x-1,y)-at(x+1,y))*2.2,(at(x,y+1)-at(x,y-1))*2.2,1).normalize(),k=(y*TS+x)*4;img.data.set([n.x*127+128,n.y*127+128,n.z*127+128,255],k)}
 nx2.putImageData(img,0,0);
 const nmap=new THREE.CanvasTexture(nc);nmap.wrapS=nmap.wrapT=THREE.RepeatWrapping;nmap.repeat.set(SIZE/28,SIZE/28);nmap.anisotropy=renderer.capabilities.getMaxAnisotropy();
-const terrain=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({vertexColors:true,normalMap:nmap,normalScale:new THREE.Vector2(.8,.8),shininess:8,specular:0x22170c}));terrain.receiveShadow=true;scene.add(terrain,sun.target);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0008;Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:300});
+const terrain=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,normalMap:nmap,normalScale:new THREE.Vector2(1.15,1.15),roughness:.94,metalness:0}));terrain.receiveShadow=true;scene.add(terrain,sun.target);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00035;sun.shadow.normalBias=.035;sun.shadow.radius=4;Object.assign(sun.shadow.camera,{left:-190,right:190,top:190,bottom:-190,near:1,far:520});
 const mat=c=>new THREE.MeshLambertMaterial({color:c}),obstacles=[],dummy=new THREE.Object3D();
 function scatter(g,c,n,lift,rad){const m=new THREE.InstancedMesh(g,mat(c),n);for(let i=0;i<n;i++){let x,z;do{x=(S()-.5)*SIZE*.95;z=(S()-.5)*SIZE*.95}while(near(x,z)[1]<45);const s=.7+S()*1.6;dummy.position.set(x,H(x,z)+lift*s,z);dummy.scale.setScalar(s);dummy.rotation.y=S()*7;dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);obstacles.push([x,z,rad*s])}scene.add(m)}
 const rockMap=nmap.clone();rockMap.repeat.set(4,3);rockMap.needsUpdate=true;
-const rockMat=new THREE.MeshPhongMaterial({vertexColors:true,normalMap:rockMap,shininess:12,specular:0x2a1a12});
+const rockMat=new THREE.MeshStandardMaterial({vertexColors:true,normalMap:rockMap,normalScale:new THREE.Vector2(1.2,1.2),roughness:.9,metalness:0});
 function paint(g){const p=g.attributes.position,a=[],c=new THREE.Color();for(let i=0;i<p.count;i++){const y=p.getY(i),n=noise(p.getX(i)*.7,p.getZ(i)*.7+y);c.setHex(Math.sin(y*2.2+n*4)>.3?0xa8603f:0x804430).multiplyScalar(.8+n*.4);a.push(c.r,c.g,c.b)}g.setAttribute('color',new THREE.Float32BufferAttribute(a,3));g.computeVertexNormals();return g}
 const rg=new THREE.SphereGeometry(4,28,18),rp=rg.attributes.position;for(let i=0;i<rp.count;i++){const v=V().fromBufferAttribute(rp,i),k=.55+fbm(v.x*.45+v.y*.3+9,v.z*.45-v.y*.35+9)*1.05;v.multiplyScalar(k);rp.setXYZ(i,v.x,v.y*.8,v.z)}
 scatter(rg,0xffffff,400,1.5,4);{const m=scene.children[scene.children.length-1];paint(rg);m.material=rockMat;m.receiveShadow=true}
@@ -132,7 +132,7 @@ for(let i=C0+2;i<C1;i+=3)for(const s of[-1,1]){const a=P[i],b=P[i+1],h=Math.atan
 for(const i of[288,335]){const l=new THREE.PointLight(0x7fd8ff,1.3,90);l.position.set(P[i].x,H(P[i].x,P[i].z)+13,P[i].z);scene.add(l)}}
 const ramps=[[60,24,9,5],[130,40,14,11],[180,18,8,4],[380,52,16,15],[420,28,10,7],[520,34,12,10]].map(([i,L,W,h])=>{const a=P[i],b=P[i+1],l=Math.hypot(b.x-a.x,b.z-a.z);return{x:a.x,z:a.z,dx:(b.x-a.x)/l,dz:(b.z-a.z)/l,L,W,h}});
 function G(x,z){let y=H(x,z);for(const r of ramps){const u=(x-r.x)*r.dx+(z-r.z)*r.dz,v=(x-r.x)*r.dz-(z-r.z)*r.dx;if(u>0&&u<r.L&&Math.abs(v)<r.W)return y+u/r.L*r.h}return y}
-const sandMat=new THREE.MeshPhongMaterial({color:0xe2b06a,normalMap:rockMap,side:THREE.DoubleSide,shininess:5});
+const sandMat=new THREE.MeshStandardMaterial({color:0xe2b06a,normalMap:rockMap,normalScale:new THREE.Vector2(1.1,1.1),roughness:.96,metalness:0,side:THREE.DoubleSide});
 for(const r of ramps){const pos=[],uv=[],n=12,pt=(k,v,top)=>{const u=k/n*r.L,x=r.x+r.dx*u+r.dz*v,z=r.z+r.dz*u-r.dx*v;return[x,H(x,z)+(top?k/n*r.h+.15:-1),z,v/12,u/12]},quad=(a,b,c,d)=>{for(const p of[a,b,c,b,d,c]){pos.push(p[0],p[1],p[2]);uv.push(p[3],p[4])}};
 for(let k=0;k<n;k++){quad(pt(k,-r.W,1),pt(k,r.W,1),pt(k+1,-r.W,1),pt(k+1,r.W,1));for(const s of[-1,1])quad(pt(k,s*r.W,1),pt(k+1,s*r.W,1),pt(k,s*(r.W+3),0),pt(k+1,s*(r.W+3),0))}
 quad(pt(n,-r.W,1),pt(n,r.W,1),pt(n,-r.W,0),pt(n,r.W,0));const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();const m=new THREE.Mesh(g,sandMat);m.receiveShadow=true;scene.add(m)}
@@ -255,7 +255,7 @@ for(const k in pg.attributes)pg.attributes[k].needsUpdate=true}
 scatter(new THREE.IcosahedronGeometry(1.6,0),0x7d8a3c,900,.8,-10);
 const sky=new THREE.Group();scene.add(sky);
 for(let i=0;i<28;i++){const a=i/28*Math.PI*2,h=130+R()*200,m=new THREE.Mesh(new THREE.CylinderGeometry(30+R()*70,190+R()*90,h,6),new THREE.MeshBasicMaterial({color:i%2?0x9a7f8c:0xae8d8d,fog:false}));m.position.set(Math.cos(a)*1500,h/2-40,Math.sin(a)*1500);sky.add(m)}
-for(let i=0;i<50;i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(30+R()*35,1),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75,fog:false}));m.scale.y=.25;m.position.set((R()-.5)*2400,260+R()*140,(R()-.5)*2400);sky.add(m)}
+const cloudMat=new THREE.MeshBasicMaterial({color:0xfff5e8,transparent:true,opacity:.52,depthWrite:false,fog:false});const cloudGeo=new THREE.SphereGeometry(1,12,8);for(let i=0;i<34;i++){const cloud=new THREE.Group(),cx=(R()-.5)*2500,cz=(R()-.5)*2500,cy=245+R()*155;for(let j=0;j<5+(R()*4|0);j++){const puff=new THREE.Mesh(cloudGeo,cloudMat);const k=24+R()*38;puff.position.set((R()-.5)*105,(R()-.5)*13,(R()-.5)*42);puff.scale.set(k,k*.38,k*.62);cloud.add(puff)}cloud.position.set(cx,cy,cz);cloud.rotation.y=R()*Math.PI;sky.add(cloud)}const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(42,20,16),new THREE.MeshBasicMaterial({color:0xffe4aa,transparent:true,opacity:.9,fog:false}));sunGlow.position.set(650,520,-1150);sky.add(sunGlow);
 let ac,out,musicBus,eng,engF,engG,windG,skidG,noiseBuf,nextNote=0,step=0,beep=0,muted=false;
 function tone(f,when,dur,vol,type,dest,end){const o=ac.createOscillator(),g=ac.createGain();o.type=dest===out&&type!=='sine'?'triangle':type;o.frequency.setValueAtTime(f,when);if(end)o.frequency.exponentialRampToValueAtTime(end,when+dur);g.gain.setValueAtTime(vol,when);g.gain.exponentialRampToValueAtTime(.001,when+dur);o.connect(g).connect(dest);o.start(when);o.stop(when+dur)}
 function hiss(when,dur,vol,freq){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=freq;g.gain.setValueAtTime(vol,when);g.gain.exponentialRampToValueAtTime(.001,when+dur);s.connect(f).connect(g).connect(musicBus);s.start(when);s.stop(when+dur)}
